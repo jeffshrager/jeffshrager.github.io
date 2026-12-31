@@ -17,16 +17,25 @@
     button { font: inherit; color: inherit; border: 0; cursor: pointer; }
     :focus-visible { outline: 3px solid #2a1b3d; outline-offset: -3px; }
 
-    header, footer { width: min(100%, 100svh - 8.5rem); min-width: min(100%, 20rem); }
+    header, footer, #fg { width: min(100%, 100svh - 13rem); min-width: min(100%, 20rem); }
     header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; min-height: 2.2rem; }
     h1 { margin: 0; font-size: 1.35rem; font-weight: normal; }
     #out { background: #2a1b3d; color: #fff3d6; border-radius: 0.5rem; padding: 0.35rem 0.8rem; font-size: 0.95rem; white-space: nowrap; }
+    #fg {
+      display: flex; align-items: center; gap: 0.9rem; padding: 0.35rem 1rem 0.35rem 0.5rem;
+      border: 3px solid #2a1b3d; border-radius: 0.9rem; background: #fff; color: #2a1b3d;
+      text-decoration: none; line-height: 1.25;
+    }
+    #fg img { width: 5.6rem; height: auto; flex: none; transition: transform 0.25s; }
+    #fg:hover img { transform: rotate(-6deg) scale(1.08); }
+    #fg strong { font-weight: normal; font-size: 1.2em; color: #0a5c9e; text-decoration: underline; }
+    #fg:hover { background: #ffe14d; }
     footer { font-size: 0.9rem; line-height: 1.45; }
 
     /* The board is one square; zooming scales the whole world by 3 onto one of its ninths. */
     #board {
       position: relative; overflow: hidden; container-type: size;
-      width: min(100%, 100svh - 8.5rem); min-width: min(100%, 20rem); aspect-ratio: 1;
+      width: min(100%, 100svh - 13rem); min-width: min(100%, 20rem); aspect-ratio: 1;
       border-radius: 1rem; background: #2a1b3d;
     }
     #world {
@@ -99,6 +108,11 @@
     <h1 id="where">(jeff)shrager.org</h1>
     <button id="out" hidden>Zoom out</button>
   </header>
+
+  <a id="fg" href="https://www.fractalgridding.com/" target="_blank" rel="noopener">
+    <img src="fragman.png" alt="" width="198" height="116">
+    <span>This page is a fractal grid. Make your own at <strong>FractalGridding.com</strong></span>
+  </a>
 
   <main id="board"><div id="world"></div></main>
 
