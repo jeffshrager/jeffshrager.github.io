@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>(jeff)shrager.org, fractally</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body {
+      margin: 0; padding: 0.8rem 1rem 1.2rem; min-height: 100vh; min-height: 100svh;
+      display: flex; flex-direction: column; align-items: center; gap: 0.7rem;
+      font-family: "Arial Rounded MT Bold", ui-rounded, "Trebuchet MS", Verdana, sans-serif;
+      color: #2a1b3d; background: #fff3d6;
+    }
+    a { color: #7a1fa2; }
+    button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+    :focus-visible { outline: 3px solid #2a1b3d; outline-offset: -3px; }
+
+    header, footer { width: min(100%, 100svh - 8.5rem); min-width: min(100%, 20rem); }
+    header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; min-height: 2.2rem; }
+    h1 { margin: 0; font-size: 1.35rem; font-weight: normal; }
+    #out { background: #2a1b3d; color: #fff3d6; border-radius: 0.5rem; padding: 0.35rem 0.8rem; font-size: 0.95rem; white-space: nowrap; }
+    footer { font-size: 0.9rem; line-height: 1.45; }
+
+    /* The board is one square; zooming scales the whole world by 3 onto one of its ninths. */
+    #board {
+      position: relative; overflow: hidden; container-type: size;
+      width: min(100%, 100svh - 8.5rem); min-width: min(100%, 20rem); aspect-ratio: 1;
+      border-radius: 1rem; background: #2a1b3d;
+    }
+    #world {
+      position: absolute; inset: 0; transform-origin: 0 0;
+      display: grid; grid-template: repeat(3, 33.3333%) / repeat(3, 33.3333%);
+      transition: transform 0.7s cubic-bezier(0.6, 0, 0.2, 1);
+    }
+    .group { position: relative; padding: 0.5cqw; }
+    .grid { width: 100%; height: 100%; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 0.35cqw; }
+
+    .cell {
+      position: relative; overflow: hidden; min-width: 0; padding: 0.4cqw; margin: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4cqw;
+      border-radius: 0.8cqw; text-align: center; text-decoration: none; color: #2a1b3d;
+      background: color-mix(in srgb, var(--hue), white 30%);
+      font-size: 1.2cqw; line-height: 1.12;
+    }
+    .cell:nth-child(even) { background: color-mix(in srgb, var(--hue), white 58%); }
+    .cell.mid { background: #2a1b3d; color: var(--hue); }
+    .icon { font-size: 4cqw; line-height: 1; transition: transform 0.25s; }
+    .cell:hover .icon { transform: scale(1.2) rotate(-8deg); }
+    .cell img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .cell img + .name { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.45cqw; background: #2a1b3d; color: #fff; }
+    .name { transition: opacity 0.3s; }
+
+    /* Empty cells: a Sierpinski carpet, which is what a 3x3 grid does when left alone. */
+    .carpet { background: var(--hue) !important; padding: 0; }
+    .carpet svg { width: 100%; height: 100%; display: block; fill: #2a1b3d; opacity: 0.4; }
+
+    /* Full-size button over each ninth when zoomed out */
+    .door {
+      position: absolute; inset: 0; z-index: 1; padding: 0; background: none;
+      display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.35s, visibility 0.35s;
+    }
+    .door span {
+      width: 94%; padding: 1.5cqw 0.5cqw; border-radius: 1.2cqw;
+      background: #2a1b3d; color: var(--hue); font-size: 3.5cqw; line-height: 1.08;
+      transition: transform 0.25s;
+    }
+    .door:hover span { transform: scale(1.06) rotate(-2deg); }
+    .door:focus-visible { outline: 4px solid #fff; outline-offset: -5px; }
+    .me .door { inset: 0.5cqw; border-radius: 1.6cqw; background: url(wisp-lizard-napping.jpg) 36% 50% / cover; align-items: flex-end; overflow: hidden; }
+    .me .door span { width: 100%; border-radius: 0; padding: 1cqw; }
+    .me .door:hover span { transform: none; }
+
+    #board:not(.in) .cell .name, #board:not(.in) .mid .icon { opacity: 0; }
+    #board.in .door { opacity: 0; visibility: hidden; }
+
+    dialog {
+      width: min(32rem, calc(100vw - 2rem)); padding: 1.4rem 1.5rem 1.5rem; border: 0; border-radius: 1rem;
+      background: color-mix(in srgb, var(--hue), white 75%); color: #2a1b3d;
+      border-top: 0.9rem solid var(--hue);
+    }
+    dialog::backdrop { background: rgb(42 27 61 / 0.65); }
+    dialog h2 { margin: 0 0 0.6rem; font-size: 1.4rem; font-weight: normal; line-height: 1.2; text-wrap: balance; }
+    dialog p { margin: 0 0 1.1rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; line-height: 1.5; }
+    dialog img { display: block; max-width: 100%; max-height: 45vh; margin: 0 auto 1rem; border-radius: 0.5rem; }
+    #links { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    #links a, #shut { padding: 0.5rem 0.9rem; border-radius: 0.5rem; text-decoration: none; }
+    #links a { background: #2a1b3d; color: #fff; }
+    #links a:hover { text-decoration: underline; }
+    #shut { margin-top: 1rem; background: none; text-decoration: underline; padding-left: 0; }
+
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="where">(jeff)shrager.org</h1>
+    <button id="out" hidden>Zoom out</button>
+  </header>
+
+  <main id="board"><div id="world"></div></main>
+
+  <footer>
+    <span id="hint"></span>
+    <a href="index.html">Back to the regular page</a>
+    <noscript>This version needs JavaScript; the regular page has everything.</noscript>
+  </footer>
+
+  <dialog id="card" aria-labelledby="card-title">
+    <img id="card-img" alt="" hidden>
+    <h2 id="card-title"></h2>
+    <p id="card-text"></p>
+    <div id="links"></div>
+    <button id="shut">Close</button>
+  </dialog>
+
+  <script>
+    const drive = id => `https://drive.google.com/file/d/${id}/view?usp=sharing`;
+    const DIARY = ["Read the diary", "diary/diary.html"];
+
+    // Nine groups in reading order; the fifth is the middle. Up to eight items each.
+    // An item is { icon or img, name, and either href (goes straight there) or text + links (opens a card) }.
+    const GROUPS = [
+      { id: "archaeology", name: "Computer Archaeology", icon: "🏺", hue: "#ffb02e", items: [
+        { icon: "⛏️", name: "Executable Archaeology", text: "Studying historical computational systems by reconstructing and running their original programs: the Logic Theorist (the first AI), the Simon–Yngve sentence generator, and the Heuristic Coder, all from their original IPL-V code, via a new Lisp IPL-V interpreter and an IBM 1620 emulator.", links: [["GitHub", "https://github.com/jeffshrager/ExecutableArchaeology"]] },
+        { icon: "🧮", name: "The Logic Theorist", text: "The first AI, running again from its original IPL-V code.", links: [["Read the paper", "https://arxiv.org/abs/2603.13514"]] },
+        { icon: "🛋️", name: "ELIZAGEN", text: "The genealogy of ELIZA. We rediscovered Weizenbaum's original code in 2021 and made it run in 2023; UNESCO later named it one of the most important programs of all time.", links: [["elizagen.org", "https://elizagen.org"]] },
+        { icon: "📜", name: "ELIZA in the IEEE Annals", href: "https://ieeexplore.ieee.org/document/11030922" },
+        { icon: "📕", name: "The ELIZA book", href: "https://mitpressbookstore.mit.edu/book/9780262052481" },
+        { icon: "🎙️", name: "The ELIZA podcast", href: "https://corecursive.com/eliza-with-jeff-shrager/" },
+        { icon: "💾", name: "ELIZA in BASIC", text: "Written in middle school and published in Creative Computing in 1977; became one of the most widely copied programs of the PC era.", links: [["See it", drive("1H5WZckx8rV2mg9oveQ7krdhQWLlMAJVT")]] },
+        { icon: "⌨️", name: "APL.MS", text: "Built and supported Univac's APL environment (Penn, late 1970s).", links: [] },
+      ]},
+      { id: "minds", name: "Minds & Brains", icon: "🧠", hue: "#ff7eb6", items: [
+        { icon: "📐", name: "CogLean", text: "A Mathlib-style library of cognitive theory in Lean 4.", links: [["coglean.org", "https://coglean.org"]] },
+        { icon: "🌊", name: "Waves of cortical growth", text: "A neural-network model of how the brain's computational subsystems become organized, a precursor of later deep networks (CMU, early 1990s).", links: [["Read the paper", "https://drive.google.com/file/d/1um44NOkyMWZUsOL57pP0TzXVvSp5FH_S/view"]] },
+        { icon: "📉", name: "The power law of practice", text: "Experimental and mathematical accounts of the power law of learning and spreading activation (Xerox PARC, late 1980s; Science 1987, 1988).", links: [["Read the paper", drive("1XCUJfA_bfAXjHGic7islY9w2FdT0AGFf")]] },
+        { icon: "🕹️", name: "Instructionless learning", text: "A computational model of exploratory learning based on “view application” (CMU, early 1980s).", links: [["Read the paper", drive("1UUavoWgAmXxi64biTvCc03oSZcRWno65")]] },
+      ]},
+      { id: "kids", name: "Kids Learning", icon: "🧒", hue: "#ffe14d", items: [
+        { icon: "✋", name: "Strategy choice in arithmetic", text: "With Bob Siegler, a hybrid model of how children learn simple arithmetic and discover new strategies (CMU, 1980s-90s).", links: [["Read the paper", drive("1XKcv3d3rtoFfgUJulyoto77DAuYnKv2N")]] },
+        { icon: "➕", name: "A Small Math Model", text: "Recasting Siegler & Shrager's strategy-choice model of arithmetic learning in an LLM-inspired architecture (NeurIPS MATH-AI 2025).", links: [["Read the paper", "https://arxiv.org/abs/2509.24068"]] },
+        { icon: "🍳", name: "Children learning with parents", text: "How children learn to interpret the world while cooking, reading, and visiting a science museum with their parents (Xerox PARC).", links: [["Read the paper", drive("1PNEXx4uPCtiKsphygbEyzgExXmddmqlE")]] },
+      ]},
+      { id: "tools", name: "Tools for Thinkers", icon: "🛠️", hue: "#5cc8ff", items: [
+        { icon: "📎", name: "Advice you didn't ask for", text: "An expert system that volunteers advice: the first goal-recognizing, mixed-initiative AI help system, a precursor of “wizards” (and Clippy) (Penn, 1982).", links: [["Read the paper", drive("1RU-c5ndW3lFiuqjkBKCCvjqVRIHfGr8U")]] },
+        { icon: "🔦", name: "Cognitive engineering at SLAC", text: "Applying cognitive engineering to instrument operations at LCLS, the world's largest x-ray laser (early 2020s).", links: [["Read the paper", "http://arxiv.org/abs/2408.04734"]] },
+        { icon: "🕵️", name: "Bayesian Community", text: "Distributed collaborative information analysis based on a “Bayes community” model of collaboration (Xerox PARC, ~2010).", links: [["Read the paper", drive("1HkGd9WkJKifr_UE3tduNtXDXNjcp9Pwa")]] },
+        { icon: "🚲", name: "BioBIKE / BioLingua", text: "The first intelligent, through-the-web programmable scientific computing platform (Carnegie Institution, 2000-2008).", links: [["Read the paper", "http://nar.oxfordjournals.org/content/37/suppl_2/W28.full-text-lowres.pdf"]] },
+      ]},
+      { id: "me", name: "Jeff Shrager", hue: "#ff9a62", items: [
+        { icon: "📄", name: "Vita", href: "https://docs.google.com/document/d/15yWpwirBJobt7fMcXmLFmQpDTIsre_o_Vf9YmsaOA3k" },
+        { icon: "✉️", name: "Personal email", href: "mailto:jshrager@gmail.com" },
+        { icon: "💼", name: "LinkedIn", href: "https://www.linkedin.com/in/jeff-shrager-7095a4110/" },
+        { icon: "🔬", name: "Day job", text: "Chief Scientist, Bennu Climate, Inc.", links: [["Bennu's technology", "https://www.bennuclimate.com/technology"], ["Email me at Bennu", "mailto:jshrager@bennuclimate.com"]] },
+        { icon: "🎓", name: "Stanford & letters", text: "I was an adjunct professor in the Symbolic Systems Program at Stanford from about 2000-2025. Students seeking a letter of recommendation should contact me by email.", links: [["jshrager@gmail.com", "mailto:jshrager@gmail.com"]] },
+        { icon: "🩺", name: "Not that Dr. Shrager!", text: "If you're looking for the Stanford surgeon, that's Dr. Joseph Shrager.", links: [["Dr. Joseph Shrager", "https://med.stanford.edu/profiles/joseph-shrager"]] },
+        { icon: "🦎", name: "The Wisp Lizard", text: "Wisp Lizard Napping (by R.A.)", img: "wisp-lizard-napping.jpg", links: [] },
+        { icon: "🏠", name: "The regular page", href: "index.html" },
+      ]},
+      { id: "climate", name: "Climate", icon: "🌍", hue: "#5fe08a", items: [
+        { icon: "🔥", name: "Bennu Climate", text: "Chief scientist at a methane-removal startup; built and run an atmospheric photocatalysis lab.", links: [["bennuclimate.com", "https://www.bennuclimate.com/"]] },
+        { icon: "📊", name: "AGU 2024 slides", href: "https://docs.google.com/presentation/d/1j1FET894CotuC-NKDrHDWVugoJpo93WAeCmSNrwNZ4U/edit?usp=sharing" },
+        { icon: "☀️", name: "The technology", href: "https://www.bennuclimate.com/technology" },
+      ]},
+      { id: "medicine", name: "Medicine", icon: "💊", hue: "#ff6f61", items: [
+        { icon: "🎲", name: "Global Cumulative Treatment Analysis", text: "A new way to run clinical trials, proposed ~2013 and validated with virtual trials in 2022.", links: [["Read the paper", "https://www.medrxiv.org/content/10.1101/2021.06.12.21258409"]] },
+        { icon: "🎗️", name: "Is Cancer Solvable?", href: drive("1KX_gPO160zw0YLEbHYqNl-0zOOUNoHTO") },
+        { icon: "🧬", name: "CollabRx and xCures", text: "Co-founder and CTO of two AI-based biomedical startups; CollabRx was acquired in 2012.", links: [["Read more", drive("17gNAeu49qV2EgjDSZJwAexPffD3gMb3_")]] },
+        { icon: "🤖", name: "Afferent Systems", text: "First employee at an AI-based robotic drug-discovery startup, acquired in 2000.", links: [["Read more", drive("1AlPeTCFmGlCquxZZ3RqxHLONHL-PN3FC")]] },
+      ]},
+      { id: "greenstuff", name: "Tiny Green Things", icon: "🦠", hue: "#c3ea3f", items: [
+        { icon: "🌱", name: "Chlamydomonas genomics", text: "The first complete genome build and a microarray for Chlamydomonas reinhardtii (Carnegie Institution).", links: [["Read the paper", "http://www.ncbi.nlm.nih.gov/pmc/articles/PMC326643/"]] },
+        { icon: "🐚", name: "Phytoplankton", text: "Marine and freshwater phytoplankton environmental microbiology (Carnegie Institution).", links: [["Read the paper", drive("1gOJKzzNVo4ruwCF-sKefJfxBXxmAUzGy")]] },
+      ]},
+      { id: "diary", name: "Insane Cell Mechanic", icon: "🧫", hue: "#c79bff", items: [
+        { icon: "📓", name: "The diary", text: "Diary of an Insane Cell Mechanic: a psychologist's descent into molecular biology. A participant-observer diary of becoming a biologist (2000).", links: [DIARY] },
+        { img: "diary/BenchPipetteSmall.jpg", name: "Microliters", text: "“The scale of these reactions -- both large and small at the same time -- is hard to comprehend.”", links: [DIARY] },
+        { img: "diary/gel1.jpg", name: "Running a gel", text: "The DNA ends up “spread out along the gel like so many runners.”", links: [DIARY] },
+        { img: "diary/shelves.jpg", name: "Stuff", text: "“Labs are full of stuff. Stuff to the rafters, shelves all around.”", links: [DIARY] },
+        { img: "diary/ln.jpg", name: "Liquid nitrogen", text: "“This is the most fun you can have (legally) in a lab.”", links: [DIARY] },
+        { img: "diary/NBPageSmall.jpg", name: "Lab notebook", text: "A page from my lab notebook.", links: [["Full-size page", "diary/NBPageBig.jpg"], DIARY] },
+        { img: "diary/centrifuge.jpg", name: "Centrifuge tubes", text: "“Centrifuge tubes have other amazing and useful properties.”", links: [DIARY] },
+        { icon: "📖", name: "The book chapter", href: drive("1-ph6ax-zGxALhAMN9UNV7TdpBi-kbj84") },
+      ]},
+    ];
+
+    const $ = id => document.getElementById(id);
+    const el = (tag, cls, parent) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (parent) parent.append(e);
+      return e;
+    };
+    const setLink = (a, href) => {
+      a.href = href;
+      if (!href.startsWith("mailto:") && href !== "index.html") { a.target = "_blank"; a.rel = "noopener"; }
+    };
+
+    // Sierpinski carpet, two levels deep
+    const carpet = (() => {
+      let r = `<rect x="3" y="3" width="3" height="3"/>`;
+      for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++)
+        if (x !== 1 || y !== 1) r += `<rect x="${x * 3 + 1}" y="${y * 3 + 1}" width="1" height="1"/>`;
+      return `<svg viewBox="0 0 9 9" aria-hidden="true">${r}</svg>`;
+    })();
+
+    // Which outer slots to fill, so that short groups spread to the corners first
+    const slotsFor = n => [0, 2, 6, 8, 1, 7, 3, 5].slice(0, n).sort((a, b) => a - b);
+
+    const face = (cell, item) => {
+      if (item.img && !item.icon) { const i = el("img", "", cell); i.src = item.img; i.alt = ""; }
+      else { const s = el("span", "icon", cell); s.textContent = item.icon; s.setAttribute("aria-hidden", "true"); }
+      el("span", "name", cell).textContent = item.name;
+    };
+
+    const openCard = (item, hue) => {
+      const card = $("card");
+      card.style.setProperty("--hue", hue);
+      $("card-title").textContent = item.name;
+      $("card-text").textContent = item.text;
+      $("card-img").hidden = !item.img;
+      if (item.img) $("card-img").src = item.img;
+      $("links").replaceChildren(...item.links.map(([label, href]) => {
+        const a = el("a"); a.textContent = label; setLink(a, href); return a;
+      }));
+      card.showModal();
+    };
+
+    GROUPS.forEach(g => {
+      const box = el("section", "group" + (g.id === "me" ? " me" : ""), $("world"));
+      box.style.setProperty("--hue", g.hue);
+      box.setAttribute("aria-label", g.name);
+      const grid = g.grid = el("div", "grid", box);
+      const slots = slotsFor(g.items.length);
+      for (let i = 0; i < 9; i++) {
+        const item = g.items[slots.indexOf(i)];
+        if (i === 4) {
+          const mid = el("button", "cell mid", grid);
+          face(mid, g.icon ? g : { img: "wisp-lizard-napping.jpg", name: g.name });
+          if (!g.icon) mid.querySelector("img").style.objectPosition = "36% 50%";
+          mid.title = "Zoom out";
+          mid.onclick = () => go("");
+        } else if (!item) {
+          el("div", "cell carpet", grid).innerHTML = carpet;
+        } else if (item.href) {
+          const a = el("a", "cell", grid); setLink(a, item.href); face(a, item);
+        } else {
+          const b = el("button", "cell", grid); face(b, item);
+          b.onclick = () => openCard(item, g.hue);
+        }
+      }
+      const door = g.door = el("button", "door", box);
+      el("span", "", door).textContent = g.name;
+      door.onclick = () => go(g.id);
+    });
+
+    const go = id => { location.hash = id; };
+    const current = () => GROUPS.findIndex(g => "#" + g.id === location.hash);
+
+    let last = -1;
+    const render = moveFocus => {
+      const n = current(), inside = n >= 0;
+      $("board").classList.toggle("in", inside);
+      $("world").style.transform = inside
+        ? `translate(${-100 * (n % 3)}%, ${-100 * Math.floor(n / 3)}%) scale(3)` : "none";
+      GROUPS.forEach((g, i) => { g.grid.inert = i !== n; g.door.inert = inside; });
+      $("where").textContent = inside ? GROUPS[n].name : "(jeff)shrager.org";
+      $("out").hidden = !inside;
+      $("hint").textContent = inside
+        ? "Click the middle to zoom out, or use the arrow keys to slide next door."
+        : "A fractal grid: every square has nine more inside. Click one.";
+      if ($("card").open) $("card").close();
+      if (moveFocus) {
+        if (inside) GROUPS[n].grid.children[4].focus({ preventScroll: true });
+        else if (last >= 0) GROUPS[last].door.focus({ preventScroll: true });
+        $("board").scrollTo(0, 0);
+      }
+      last = n;
+    };
+
+    addEventListener("hashchange", () => render(true));
+    addEventListener("keydown", e => {
+      const n = current();
+      if (n < 0 || $("card").open || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape") return go("");
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const x = n % 3 + step[0], y = Math.floor(n / 3) + step[1];
+      if (x >= 0 && x < 3 && y >= 0 && y < 3) go(GROUPS[y * 3 + x].id);
+    });
+    $("out").onclick = () => go("");
+    $("shut").onclick = () => $("card").close();
+    $("card").onclick = e => { if (e.target === $("card")) $("card").close(); };
+    render(false);
+  </script>
+</body>
+</html>
