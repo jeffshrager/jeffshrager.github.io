@@ -77,8 +77,8 @@
       background: #2a1b3d; color: var(--hue); font-size: 3.5cqw; line-height: 1.08;
       transition: transform 0.25s;
     }
-    .door small { display: block; margin-top: 0.5cqw; font-size: max(1.8cqw, 8.5px); color: #fff; }
-    .mid small { display: block; margin-top: 0.3cqw; font-size: 0.85cqw; color: #fff; }
+    .door small { display: block; margin-top: 0.5cqw; font-size: max(1.35cqw, 7px); color: #fff; }
+    .mid small { display: block; margin-top: 0.3cqw; font-size: 0.6cqw; color: #fff; }
     .door:hover span { transform: scale(1.06) rotate(-2deg); }
     .door:focus-visible { outline: 4px solid #fff; outline-offset: -5px; }
     .me .door { inset: 0.5cqw; border-radius: 1.6cqw; background: url(wisp-lizard-napping.jpg) 36% 50% / cover; align-items: flex-end; overflow: hidden; }
@@ -272,7 +272,7 @@
       const door = g.door = el("button", "door", box);
       const label = el("span", "", door);
       label.textContent = g.name;
-      el("small", "", label).textContent = "[click for resources]";
+      el("small", "", label).textContent = g.id === "me" ? "[click for resources]" : "[click to drill down]";
       door.onclick = () => go(g.id);
     });
 
