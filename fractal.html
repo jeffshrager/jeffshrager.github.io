@@ -59,6 +59,7 @@
     .cell:hover .icon { transform: scale(1.2) rotate(-8deg); }
     .cell img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .cell img + .name { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.45cqw; background: #2a1b3d; color: #fff; }
+    .cell.mid img { height: 68%; }
     .name { transition: opacity 0.3s; }
 
     /* Empty cells: a Sierpinski carpet, which is what a 3x3 grid does when left alone. */
@@ -76,6 +77,8 @@
       background: #2a1b3d; color: var(--hue); font-size: 3.5cqw; line-height: 1.08;
       transition: transform 0.25s;
     }
+    .door small { display: block; margin-top: 0.5cqw; font-size: max(1.8cqw, 8.5px); color: #fff; }
+    .mid small { display: block; margin-top: 0.3cqw; font-size: 0.85cqw; color: #fff; }
     .door:hover span { transform: scale(1.06) rotate(-2deg); }
     .door:focus-visible { outline: 4px solid #fff; outline-offset: -5px; }
     .me .door { inset: 0.5cqw; border-radius: 1.6cqw; background: url(wisp-lizard-napping.jpg) 36% 50% / cover; align-items: flex-end; overflow: hidden; }
@@ -137,7 +140,7 @@
     // Nine groups in reading order; the fifth is the middle. Up to eight items each.
     // An item is { icon or img, name, and either href (goes straight there) or text + links (opens a card) }.
     const GROUPS = [
-      { id: "archaeology", name: "Computer Archaeology", icon: "🏺", hue: "#ffb02e", items: [
+      { id: "archaeology", name: "AI Archaeology", icon: "🏺", hue: "#ffb02e", items: [
         { icon: "⛏️", name: "Executable Archaeology", text: "Studying historical computational systems by reconstructing and running their original programs: the Logic Theorist (the first AI), the Simon–Yngve sentence generator, and the Heuristic Coder, all from their original IPL-V code, via a new Lisp IPL-V interpreter and an IBM 1620 emulator.", links: [["GitHub", "https://github.com/jeffshrager/ExecutableArchaeology"]] },
         { icon: "🧮", name: "The Logic Theorist", text: "The first AI, running again from its original IPL-V code.", links: [["Read the paper", "https://arxiv.org/abs/2603.13514"]] },
         { icon: "🛋️", name: "ELIZAGEN", text: "The genealogy of ELIZA. We rediscovered Weizenbaum's original code in 2021 and made it run in 2023; UNESCO later named it one of the most important programs of all time.", links: [["elizagen.org", "https://elizagen.org"]] },
@@ -189,7 +192,7 @@
         { icon: "🌱", name: "Chlamydomonas genomics", text: "The first complete genome build and a microarray for Chlamydomonas reinhardtii (Carnegie Institution).", links: [["Read the paper", "http://www.ncbi.nlm.nih.gov/pmc/articles/PMC326643/"]] },
         { icon: "🐚", name: "Phytoplankton", text: "Marine and freshwater phytoplankton environmental microbiology (Carnegie Institution).", links: [["Read the paper", drive("1gOJKzzNVo4ruwCF-sKefJfxBXxmAUzGy")]] },
       ]},
-      { id: "diary", name: "Insane Cell Mechanic", icon: "🧫", hue: "#c79bff", items: [
+      { id: "diary", name: "Insane Cell Mechanics", icon: "🧫", hue: "#c79bff", items: [
         { icon: "📓", name: "The diary", text: "Diary of an Insane Cell Mechanic: a psychologist's descent into molecular biology. A participant-observer diary of becoming a biologist (2000).", links: [DIARY] },
         { img: "diary/BenchPipetteSmall.jpg", name: "Microliters", text: "“The scale of these reactions -- both large and small at the same time -- is hard to comprehend.”", links: [DIARY] },
         { img: "diary/gel1.jpg", name: "Running a gel", text: "The DNA ends up “spread out along the gel like so many runners.”", links: [DIARY] },
@@ -255,7 +258,7 @@
           const mid = el("button", "cell mid", grid);
           face(mid, g.icon ? g : { img: "wisp-lizard-napping.jpg", name: g.name });
           if (!g.icon) mid.querySelector("img").style.objectPosition = "36% 50%";
-          mid.title = "Zoom out";
+          el("small", "", mid.querySelector(".name")).textContent = "[click to go up]";
           mid.onclick = () => go("");
         } else if (!item) {
           el("div", "cell carpet", grid).innerHTML = carpet;
@@ -267,7 +270,9 @@
         }
       }
       const door = g.door = el("button", "door", box);
-      el("span", "", door).textContent = g.name;
+      const label = el("span", "", door);
+      label.textContent = g.name;
+      el("small", "", label).textContent = "[click for resources]";
       door.onclick = () => go(g.id);
     });
 
